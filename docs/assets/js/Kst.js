@@ -124,6 +124,7 @@ function renderLocationSettings() {
   $('#settings-kst-locator').text(kstServerLoc || (myLoc ? myLoc.substring(0, 6) : '—'));
   $('#settings-precise-locator').val(storedPreciseLocator || myLoc || '').removeClass('is-invalid');
   $('#settings-autoresponder-loc').prop('checked', isLocAutoReplyEnabled());
+  $('#settings-cq-throttle-mins').val(getCqThrottleMins());
   $('#settings-sync-remote-storage').prop('checked', remoteSyncEnabled);
   $('#settings-remote-data-actions').toggleClass('d-none', !remoteSyncEnabled);
 }
@@ -324,12 +325,67 @@ function updateChatRowSpamButton($tr) {
   $tr.find('td.chat-spam-col').html(chatSpamButtonHtml($tr.data('fromCall')));
 }
 
+// ── CQ throttle ──
+// Each station gets one unaddressed message per rolling hour; repeats within the
+// hour of the last one shown are hidden along with spam ("Hide spam" unticked
+// shows them dimmed). Rows are tracked per station so history replayed in any
+// order is still judged oldest-first.
+var cqThrottleStorageKey = 'kst2you_cq_throttle_mins';
+var CQ_THROTTLE_DEFAULT_MINS = 60;
+var cqRowsByStation = {};
+
+// Minutes; 0 turns the throttle off
+function getCqThrottleMins() {
+  var stored = null;
+  try { stored = localStorage.getItem(cqThrottleStorageKey); } catch (e) {}
+  var mins = parseInt(stored, 10);
+  return (stored === null || isNaN(mins) || mins < 0) ? CQ_THROTTLE_DEFAULT_MINS : mins;
+}
+
+function setCqThrottleMins(mins) {
+  try { localStorage.setItem(cqThrottleStorageKey, String(mins)); } catch (e) {}
+  Object.keys(cqRowsByStation).forEach(function (key) { recomputeCqThrottle(key, null); });
+}
+
+// skipTr: the row being added, whose visibility the caller applies itself
+function recomputeCqThrottle(key, skipTr) {
+  // Rows dropped when the chat log was emptied fall out here
+  var rows = (cqRowsByStation[key] || []).filter(function (r) { return r.tr.isConnected; });
+  cqRowsByStation[key] = rows;
+  var windowSecs = getCqThrottleMins() * 60;
+
+  var lastShown = -Infinity;
+  rows.forEach(function (r) {
+    var throttled = r.ts - lastShown < windowSecs;
+    if (!throttled) lastShown = r.ts;
+    var $r = $(r.tr);
+    if ($r.data('cqThrottled') !== throttled) {
+      $r.data('cqThrottled', throttled);
+      if (r.tr !== skipTr) applyChatRowVisibility($r);
+    }
+  });
+}
+
+function trackCqThrottle($tr, timeSecs) {
+  if (!isChatRowUnaddressed($tr) || $tr.data('fromCall') === userName) return;
+  var key = spamKey($tr.data('fromCall'));
+  var rows = cqRowsByStation[key] || (cqRowsByStation[key] = []);
+  rows.push({ ts: timeSecs, tr: $tr[0] });
+  rows.sort(function (a, b) { return a.ts - b.ts; });
+  recomputeCqThrottle(key, $tr[0]);
+}
+
+function isChatRowThrottled($tr) {
+  return !!$tr.data('cqThrottled');
+}
+
 // One place that decides whether a chat row is shown, combining every filter
 function isChatRowVisible($tr) {
   if ($tr.data('toCall') === userName) return true;
   if (isHideSpamEnabled() && isChatRowSpam($tr)) return false;
   var uname = (userName || '').toLowerCase();
   var mentionsMe = !!uname && $tr.text().toLowerCase().includes(uname);
+  if (isHideSpamEnabled() && !mentionsMe && isChatRowThrottled($tr)) return false;
   if ($('#aboutMe').prop('checked') && !mentionsMe) return false;
   if (mentionsMe) return true;
   var distance = $tr.data('distance');
@@ -338,6 +394,7 @@ function isChatRowVisible($tr) {
 
 function applyChatRowVisibility($tr) {
   $tr.toggleClass('chat-spam', isChatRowSpam($tr));
+  $tr.toggleClass('chat-throttled', isChatRowThrottled($tr) && !isChatRowSpam($tr));
   $tr.toggle(isChatRowVisible($tr));
 }
 
@@ -400,7 +457,11 @@ function buildLocatorReply(callsign) {
 const locatorSendDebounceMs = 10000;
 const lastLocatorSentAt = {};
 
-function sendLocatorToCallsign(callsign) {
+// Messages sent without a human pressing a button must start with "*a*" so
+// other clients can recognise (and filter) automated traffic.
+const automatedMessagePrefix = '*a* ';
+
+function sendLocatorToCallsign(callsign, isAutomated) {
   const locatorReply = buildLocatorReply(callsign);
   if (!callsign || !locatorReply) {
     return false;
@@ -414,7 +475,8 @@ function sendLocatorToCallsign(callsign) {
   }
   lastLocatorSentAt[callsign] = now;
 
-  sendMsg('MSG|' + chatId + '|0|/CQ ' + callsign + ' ' + locatorReply + '|0|');
+  const text = (isAutomated ? automatedMessagePrefix : '') + locatorReply;
+  sendMsg('MSG|' + chatId + '|0|/CQ ' + callsign + ' ' + text + '|0|');
   return true;
 }
 
@@ -436,7 +498,7 @@ function maybeAutoReplyWithLocator(message, isLive) {
     return;
   }
 
-  if (sendLocatorToCallsign(message.from)) {
+  if (sendLocatorToCallsign(message.from, true)) {
     locAutoReplyKeys.add(replyKey);
   }
 }
@@ -1252,6 +1314,7 @@ function procChatMessage(msg, isLive) {
     row.data('station', stn);
     row.data('distance', stn.distance);
   }
+  trackCqThrottle(row, _msgTimeSecs(message));
   applyChatRowVisibility(row);
 
   // messages for me
@@ -2239,6 +2302,12 @@ $(document).ready(function() {
   });
   $('#settings-autoresponder-loc').on('change', function() {
     setLocAutoReplyEnabled(this.checked, true);
+  });
+  $('#settings-cq-throttle-mins').on('change', function() {
+    var mins = parseInt(this.value, 10);
+    if (isNaN(mins) || mins < 0) mins = CQ_THROTTLE_DEFAULT_MINS;
+    $(this).val(mins);
+    setCqThrottleMins(mins);
   });
   function _saveRotatorToCloud() {
     if (isRemoteSettingsSyncEnabled() && typeof ContestLog !== 'undefined' && ContestLog.getSetting) {
