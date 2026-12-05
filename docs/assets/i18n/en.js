@@ -104,6 +104,11 @@ window.KST_I18N.en = {
   "beacon.title": "Beacon",
   "beacon.freq": "Freq: {freq}",
   "beacon.locator": "Locator: {locator}",
+  "beacon.antenna": "Antenna: {antenna}",
+  "beacon.heading": "Heading: {heading}",
+  "beacon.power": "Power: {power} W",
+  "beacon.lastSpotActive": "Active, last spotted {date}",
+  "beacon.lastSpotStale": "No recent spots, last spotted {date}",
 
   "spot.beaconTitle": "Beacon spot to DX Cluster",
   "spot.propagation": "Propagation",

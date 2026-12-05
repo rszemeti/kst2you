@@ -102,6 +102,11 @@ window.KST_I18N.fr = {
   "beacon.title": "Balise",
   "beacon.freq": "Fréq. : {freq}",
   "beacon.locator": "Locator : {locator}",
+  "beacon.antenna": "Antenne : {antenna}",
+  "beacon.heading": "Direction : {heading}",
+  "beacon.power": "Puissance : {power} W",
+  "beacon.lastSpotActive": "Active, dernier spot le {date}",
+  "beacon.lastSpotStale": "Pas de spot récent, dernier spot le {date}",
 
   "spot.beaconTitle": "Spot de balise vers le DX Cluster",
   "spot.propagation": "Propagation",

@@ -102,6 +102,11 @@ window.KST_I18N.de = {
   "beacon.title": "Bake",
   "beacon.freq": "Freq.: {freq}",
   "beacon.locator": "Locator: {locator}",
+  "beacon.antenna": "Antenne: {antenna}",
+  "beacon.heading": "Richtung: {heading}",
+  "beacon.power": "Leistung: {power} W",
+  "beacon.lastSpotActive": "Aktiv, zuletzt gespottet am {date}",
+  "beacon.lastSpotStale": "Keine aktuellen Spots, zuletzt gespottet am {date}",
 
   "spot.beaconTitle": "Bakenspot an DX-Cluster",
   "spot.propagation": "Ausbreitung",

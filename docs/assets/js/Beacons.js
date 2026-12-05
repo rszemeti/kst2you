@@ -116,15 +116,47 @@ function getScatterMap() {
   return typeof window.getScatterMap === 'function' ? window.getScatterMap() : null;
 }
 
+function escBeaconHtml(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+// Optional details from BeaconList.json; each line only appears when the
+// feed has a value for it.
+function buildBeaconDetails(bcn) {
+  var html = '';
+  var location = bcn.location || bcn.comment;
+  if (location) {
+    html += '<li>' + escBeaconHtml(location) + '</li>';
+  }
+  if (bcn.antenna) {
+    html += '<li>' + I18n.h('beacon.antenna', { antenna: bcn.antenna }) + '</li>';
+  }
+  if (bcn.heading) {
+    html += '<li>' + I18n.h('beacon.heading', { heading: bcn.heading }) + '</li>';
+  }
+  if (bcn.power > 0) {
+    html += '<li>' + I18n.h('beacon.power', { power: bcn.power }) + '</li>';
+  }
+  if (bcn.date_last_spot) {
+    html += '<li>' + (bcn.status === 'O'
+      ? I18n.h('beacon.lastSpotActive', { date: bcn.date_last_spot })
+      : I18n.h('beacon.lastSpotStale', { date: bcn.date_last_spot })) + '</li>';
+  }
+  return html;
+}
+
 function buildBeaconInfoContent(bcn, key) {
   return '<div id="content">' +
     '<strong>' + I18n.h('beacon.title') + '</strong>' +
-    '<h4 id="firstHeading" class="firstHeading">' + bcn.callsign + '</h1>' +
+    '<h4 id="firstHeading" class="firstHeading">' + escBeaconHtml(bcn.callsign) + '</h4>' +
     '<div id="bodyContent">' +
       '<ul>' +
       '<li>' + I18n.h('beacon.freq', { freq: bcn.frequency }) + '</li>' +
       '<li>' + I18n.h('beacon.locator', { locator: bcn.locator }) + '</li>' +
       '<li>' + parseInt(bcn.distance).toLocaleString() + 'km / ' + parseInt(bcn.bearing) + '&#176;</li>' +
+      buildBeaconDetails(bcn) +
       '</ul>' +
       '<button onclick="spotPopup(\'' + bcn.callsign + '\',' + key + ')">' + I18n.h('chatPopup.spot') + '</button>' +
       (window._rotatorUrl ? '<button onclick="window.rotatorPointTo(\'' + bcn.callsign + '\',\'' + bcn.locator + '\')" style="margin-left:4px">' + I18n.h('chatPopup.rotate') + '</button>' : '') +
