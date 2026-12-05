@@ -208,10 +208,20 @@ function refreshScatterBeacons() {
 
 window.refreshScatterBeacons = refreshScatterBeacons;
 
+// ON4KST rejects spots from suffixed logins (G4ABC/P, G4ABC-2, ...)
+function spotBlockedBySuffix() {
+  if (typeof userName === 'string' && /[\/\-]/.test(userName)) {
+    alert(I18n.t('spot.suffixLogin'));
+    return true;
+  }
+  return false;
+}
+
 function spotPopup(callsign, key, options) {
   if (callsign === '0') {
     return;
   }
+  if (spotBlockedBySuffix()) return;
   var popupOptions = options || {};
   spotPopupCallsign = callsign;
   spotBcn = beacons[key][callsign];
@@ -234,6 +244,7 @@ function spotPopupUser(callsign) {
   if (callsign === '0') {
     return;
   }
+  if (spotBlockedBySuffix()) return;
   spotPopupCallsign = callsign;
   spotUser = stationList[callsign];
   var _cachedMeta = (typeof ChatInbox !== 'undefined') ? ChatInbox.getMeta(callsign) : null;

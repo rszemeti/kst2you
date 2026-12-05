@@ -109,6 +109,7 @@ window.KST_I18N.de = {
   "spot.userTitle": "Spot an DX-Cluster senden",
   "spot.invalidFreq": "Bitte eine gültige Frequenz in MHz eingeben",
   "spot.invalidReport": "Rapporte müssen die Form 599, 59 oder -16dB haben",
+  "spot.suffixLogin": "Leider akzeptiert ON4KST keine Spots von /P, -2 und ähnlichen Logins mit Suffix. Bitte mit dem reinen Rufzeichen anmelden, um Spots zu senden.",
 
   "prop.TR": "Tropo",
   "prop.AS": "Aircraft-Scatter",
