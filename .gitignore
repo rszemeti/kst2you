@@ -1,2 +1,3 @@
 scripts/*.json
-services/aircraft-feed/.env__pycache__/
+services/aircraft-feed/.env
+__pycache__/
